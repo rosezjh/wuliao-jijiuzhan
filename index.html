@@ -168,6 +168,14 @@
   .wheel-side .hint{color:var(--muted);font-size:.92rem;margin:8px 0 16px}
   .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 
+  /* guestbook */
+  .guestbook-form{display:grid;gap:12px;max-width:640px}
+  .guestbook-form input,.guestbook-form textarea{width:100%;font:inherit;color:var(--ink);
+    background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+  .guestbook-form textarea{resize:vertical;min-height:96px}
+  .guestbook-status{min-height:1.6em;font-weight:700;color:var(--teal)}
+  .guestbook-status.err{color:var(--coral)}
+
   /* ---------- makers ---------- */
   .makers{max-width:1080px;margin:0 auto;padding:6px 22px 8px}
   .maker-card{position:relative;overflow:hidden;text-align:center;
@@ -309,6 +317,20 @@
     </div>
   </section>
 
+  <section class="station" id="guestbook">
+    <span class="tag pink">留言板</span>
+    <h2 class="display">留句话再走</h2>
+    <p class="sub">玩得开心吗？有什么想说的、想加的功能，写在这里。留言会送到站长的后台，不会公开展示。</p>
+    <div class="guestbook-form">
+      <input id="gbName" type="text" maxlength="30" placeholder="昵称（可以不填）" aria-label="昵称">
+      <textarea id="gbText" maxlength="500" placeholder="想说点什么……" aria-label="留言内容"></textarea>
+      <div class="row">
+        <button class="btn primary" id="gbBtn" type="button">提交留言</button>
+        <span class="guestbook-status" id="gbStatus" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <section class="makers" id="makers" aria-label="制作者">
@@ -331,7 +353,7 @@
     <h2 class="display">由 <span class="hl">zjh</span> 和 <span class="hl2">Muse AI</span> 一起制作</h2>
     <p class="maker-sub">这个小页面是两个人（好吧，一个人和一个 AI）一起捣鼓出来的。玩得开心的话，和我们击个掌吧。</p>
     <button class="btn sunny" id="makerBtn" type="button">点一下，击个掌</button>
-    <p class="maker-sub" style="font-size:12px;opacity:.75">小说明：本站会匿名统计访问设备与按钮点击次数，用于改进页面，不收集姓名、联系方式等个人信息。</p>
+    <p class="maker-sub" style="font-size:12px;opacity:.75">小说明：本站会匿名统计访问设备、按钮点击次数与停留时长，用于改进页面；留言只会显示在站长后台，不收集姓名、联系方式等个人信息。</p>
     <p class="maker-msg" id="makerMsg" aria-live="polite"></p>
     <p class="maker-count">已经击掌 <b id="makerCount">0</b> 次</p>
   </div>
@@ -825,7 +847,7 @@
     session = Math.random().toString(36).slice(2) + Date.now().toString(36);
     sessionStorage.setItem("wl_session", session);
   }
-  function send(type, feature) {
+  function send(type, feature, dur) {
     var info = deviceInfo();
     var payload = JSON.stringify({
       type: type, feature: feature || null,
@@ -843,12 +865,22 @@
         + "&lang=" + encodeURIComponent(navigator.language || "")
         + "&ref=" + encodeURIComponent(document.referrer || "")
         + "&session=" + encodeURIComponent(session)
+        + "&dur=" + encodeURIComponent(dur || 0)
         + "&r=" + Math.random().toString(36).slice(2);
       var img = new Image();
       img.src = ENDPOINT + qs;
     } catch (e) { /* 统计失败不影响页面 */ }
   }
   send("visit", "打开网站");
+  var stayStart = Date.now(), staySent = 0;
+  function reportStay() {
+    var total = Math.round((Date.now() - stayStart) / 1000);
+    var delta = total - staySent;
+    if (delta >= 3) { staySent = total; send("stay", "浏览时长", delta); }
+  }
+  setInterval(function () { if (!document.hidden) reportStay(); }, 30000);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) reportStay(); });
+  window.addEventListener("pagehide", reportStay);
   document.addEventListener("click", function (e) {
     var el = e.target.closest("button, a, [role=button]");
     if (!el) return;
@@ -858,5 +890,46 @@
 })();
 </script>
 
+<script>
+(function () {
+  var btn = document.getElementById("gbBtn");
+  if (!btn) return;
+  var nameEl = document.getElementById("gbName");
+  var textEl = document.getElementById("gbText");
+  var statusEl = document.getElementById("gbStatus");
+  btn.addEventListener("click", function () {
+    var text = textEl.value.trim();
+    if (!text) {
+      statusEl.textContent = "先写点什么再提交吧。";
+      statusEl.className = "guestbook-status err";
+      return;
+    }
+    btn.disabled = true;
+    statusEl.className = "guestbook-status";
+    statusEl.textContent = "正在发送……";
+    var session = "";
+    try { session = sessionStorage.getItem("wl_session") || ""; } catch (e) {}
+    fetch("https://wuliao-jijiuzhan-stats.zhenjinhao520.workers.dev/message", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ name: nameEl.value.trim(), text: text, session: session })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      btn.disabled = false;
+      if (d.ok) {
+        textEl.value = "";
+        statusEl.className = "guestbook-status";
+        statusEl.textContent = "留言收到啦，谢谢你！";
+      } else {
+        statusEl.className = "guestbook-status err";
+        statusEl.textContent = d.error || "发送失败，稍后再试试。";
+      }
+    }).catch(function () {
+      btn.disabled = false;
+      statusEl.className = "guestbook-status err";
+      statusEl.textContent = "发送失败，检查一下网络再试试。";
+    });
+  });
+})();
+</script>
 </body>
 </html>

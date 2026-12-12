@@ -782,5 +782,60 @@
   });
 })();
 </script>
+<!-- 统计：访问与按钮点击上报到 Cloudflare Worker 后台 -->
+<script>
+(function () {
+  var ENDPOINT = "https://wuliao-jijiuzhan-stats.zhenjinhao520.workers.dev/track";
+  var ua = navigator.userAgent || "";
+  function deviceInfo() {
+    var device = "未知设备", os = "未知系统", browser = "未知浏览器";
+    if (/iPhone/.test(ua)) { device = "iPhone"; os = "iOS"; }
+    else if (/iPad/.test(ua)) { device = "iPad"; os = "iPadOS"; }
+    else if (/Android/.test(ua)) {
+      os = "Android";
+      var m = ua.match(/Android [^;]+;\s*([^;)]+)/);
+      device = m ? m[1].trim() : "Android 设备";
+    }
+    else if (/Windows/.test(ua)) { device = "Windows 电脑"; os = "Windows"; }
+    else if (/Macintosh|Mac OS X/.test(ua)) { device = "Mac"; os = "macOS"; }
+    else if (/Linux/.test(ua)) { device = "Linux 电脑"; os = "Linux"; }
+    if (/Edg\//.test(ua)) browser = "Edge";
+    else if (/MicroMessenger/.test(ua)) browser = "微信内置浏览器";
+    else if (/Chrome\//.test(ua)) browser = "Chrome";
+    else if (/Firefox\//.test(ua)) browser = "Firefox";
+    else if (/Safari\//.test(ua)) browser = "Safari";
+    return { device: device, os: os, browser: browser };
+  }
+  var session = sessionStorage.getItem("wl_session");
+  if (!session) {
+    session = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    sessionStorage.setItem("wl_session", session);
+  }
+  function send(type, feature) {
+    var info = deviceInfo();
+    var payload = JSON.stringify({
+      type: type, feature: feature || null,
+      device: info.device, os: info.os, browser: info.browser,
+      screen: screen.width + "x" + screen.height,
+      lang: navigator.language, session: session
+    });
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(ENDPOINT, new Blob([payload], { type: "application/json" }));
+      } else {
+        fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true });
+      }
+    } catch (e) { /* 统计失败不影响页面 */ }
+  }
+  send("visit", "打开网站");
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("button, a, [role=button]");
+    if (!el) return;
+    var label = (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    if (label) send("click", label);
+  }, true);
+})();
+</script>
+
 </body>
 </html>

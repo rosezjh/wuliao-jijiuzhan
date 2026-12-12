@@ -820,11 +820,17 @@
       lang: navigator.language, session: session
     });
     try {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(ENDPOINT, new Blob([payload], { type: "application/json" }));
-      } else {
-        fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true });
-      }
+      var qs = "?type=" + encodeURIComponent(type)
+        + "&feature=" + encodeURIComponent(feature || "")
+        + "&device=" + encodeURIComponent(info.device)
+        + "&os=" + encodeURIComponent(info.os)
+        + "&browser=" + encodeURIComponent(info.browser)
+        + "&screen=" + encodeURIComponent(screen.width + "x" + screen.height)
+        + "&lang=" + encodeURIComponent(navigator.language || "")
+        + "&session=" + encodeURIComponent(session)
+        + "&r=" + Math.random().toString(36).slice(2);
+      var img = new Image();
+      img.src = ENDPOINT + qs;
     } catch (e) { /* 统计失败不影响页面 */ }
   }
   send("visit", "打开网站");

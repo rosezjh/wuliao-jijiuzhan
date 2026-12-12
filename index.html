@@ -5,10 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
+<meta name="description" content="无聊急救站：放烟花、抽今日签、抛物线包络线实验、反应速度挑战和纠结终结者转盘。zjh × Muse AI 制作。">
+<meta name="theme-color" content="#23235c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="无聊急救站 · 有趣的互动小页面">
+<meta property="og:description" content="放烟花、抽今日签、玩转盘、测反应速度。zjh × Muse AI 制作。">
+<meta property="og:url" content="https://rosezjh.github.io/wuliao-jijiuzhan/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="无聊急救站 · 有趣的互动小页面">
+<meta name="twitter:description" content="放烟花、抽今日签、玩转盘、测反应速度。zjh × Muse AI 制作。">
+<link rel="preconnect" href="https://wuliao-jijiuzhan-stats.zhenjinhao520.workers.dev">
 <title>有趣的互动小页面 · 无聊急救站</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
   body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
@@ -30,9 +37,9 @@
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
     line-height:1.6; overflow-x:hidden;}
-  .display{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;letter-spacing:.02em}
+  .display{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;font-weight:800;letter-spacing:.02em}
 
   /* ---------- hero ---------- */
   .hero{position:relative;background:var(--hero-bg);color:var(--hero-ink);
@@ -324,6 +331,7 @@
     <h2 class="display">由 <span class="hl">zjh</span> 和 <span class="hl2">Muse AI</span> 一起制作</h2>
     <p class="maker-sub">这个小页面是两个人（好吧，一个人和一个 AI）一起捣鼓出来的。玩得开心的话，和我们击个掌吧。</p>
     <button class="btn sunny" id="makerBtn" type="button">点一下，击个掌</button>
+    <p class="maker-sub" style="font-size:12px;opacity:.75">小说明：本站会匿名统计访问设备与按钮点击次数，用于改进页面，不收集姓名、联系方式等个人信息。</p>
     <p class="maker-msg" id="makerMsg" aria-live="polite"></p>
     <p class="maker-count">已经击掌 <b id="makerCount">0</b> 次</p>
   </div>
@@ -785,6 +793,12 @@
 <!-- 统计：访问与按钮点击上报到 Cloudflare Worker 后台 -->
 <script>
 (function () {
+  try {
+    var nt = new URLSearchParams(location.search).get("notrack");
+    if (nt === "1") localStorage.setItem("wl_notrack", "1");
+    if (nt === "0") localStorage.removeItem("wl_notrack");
+    if (localStorage.getItem("wl_notrack") === "1") return;
+  } catch (e) {}
   var ENDPOINT = "https://wuliao-jijiuzhan-stats.zhenjinhao520.workers.dev/track";
   var ua = navigator.userAgent || "";
   function deviceInfo() {
@@ -827,6 +841,7 @@
         + "&browser=" + encodeURIComponent(info.browser)
         + "&screen=" + encodeURIComponent(screen.width + "x" + screen.height)
         + "&lang=" + encodeURIComponent(navigator.language || "")
+        + "&ref=" + encodeURIComponent(document.referrer || "")
         + "&session=" + encodeURIComponent(session)
         + "&r=" + Math.random().toString(36).slice(2);
       var img = new Image();

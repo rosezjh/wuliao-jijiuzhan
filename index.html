@@ -794,7 +794,7 @@
     else if (/Android/.test(ua)) {
       os = "Android";
       var m = ua.match(/Android [^;]+;\s*([^;)]+)/);
-      device = m ? m[1].trim() : "Android 设备";
+      device = m ? m[1].trim().split(" Build/")[0] : "Android 设备";
     }
     else if (/Windows/.test(ua)) { device = "Windows 电脑"; os = "Windows"; }
     else if (/Macintosh|Mac OS X/.test(ua)) { device = "Mac"; os = "macOS"; }
